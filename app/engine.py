@@ -9,7 +9,12 @@ async def create_request(description, requester):
     result = await reason(description)
     rid = str(uuid.uuid4())[:8]
     conversation = [{"role":"user","content":description}]
-    context = {"classification":result,"answers":{},"decisions":[],"approvals":[]}
+    conflict = None
+    lower = description.lower()
+    if any(w in lower for w in ("conflict", "contradict", "stakeholder a", "whereas")) and any(w in lower for w in ("stakeholder", "but", "while", "whereas", "disagree")):
+        conflict = {"state":"unresolved","statements":[description],"decision_owner":None,
+                    "rule":"Preserve both positions; only an authorised stakeholder can resolve the conflict."}
+    context = {"classification":result,"answers":{},"decisions":[],"approvals":[],"conflict":conflict}
     status = "needs_information" if result.get("missing_questions") else "triage"
     title = result.get("title") or description[:90]
     with store.connect() as db:
@@ -112,4 +117,34 @@ def update_status(rid, actor, status, note=""):
     with store.connect() as db:
         db.execute("UPDATE requests SET status=?,updated_at=? WHERE id=?",(status,store.now(),rid))
         store.event(db,rid,actor,"status_changed",{"from":item["status"],"to":status,"note":note})
+    return store.get_request(rid)
+
+
+def record_test_result(rid, actor, passed, summary, details=""):
+    """Failed tests block closure and create an auditable escalation record."""
+    item = store.get_request(rid)
+    if not item:
+        return None
+    investigation = item.get("investigation") or {}
+    runs = investigation.setdefault("test_runs", [])
+    run = {"passed": passed, "summary": summary, "details": details, "at": store.now()}
+    runs.append(run)
+    if passed:
+        investigation["outcome"] = "validation_passed_pending_human_review"
+        investigation["human_review_required"] = True
+        status, action = "awaiting_approval", "tests_passed_human_review_required"
+    else:
+        investigation["outcome"] = "failed_escalated"
+        investigation["human_review_required"] = True
+        investigation["recovery"] = [
+            "Preserve failing test output and proposed patch without applying it.",
+            "Revisit expected/actual behavior and assumptions with the requester.",
+            "Reproduce the failure in an isolated sandbox and inspect dependencies.",
+            "Escalate the evidence bundle to an engineer; do not mark resolved."
+        ]
+        status, action = "blocked", "tests_failed_escalated"
+    with store.connect() as db:
+        db.execute("UPDATE requests SET investigation=?,status=?,updated_at=? WHERE id=?",
+                   (_json(investigation), status, store.now(), rid))
+        store.event(db, rid, actor, action, run)
     return store.get_request(rid)
