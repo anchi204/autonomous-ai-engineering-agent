@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit — Product & Engineering Agent</title><link rel="stylesheet" href="/static/styles.css"></head>
+<body><aside class="sidebar"><div class="brand"><span class="orb">✳</span><span>orbit<span class="muted">.ai</span></span></div>
+<div class="side-label">WORKSPACE</div><button class="nav active">▦ &nbsp; Overview</button><button class="nav" onclick="loadRequests()">◷ &nbsp; All requests</button>
+<div class="side-label">DEMO SCENARIOS</div><button class="scenario" onclick="seed('The collection dashboard is showing incorrect numbers.')">S1 · Ambiguous bug</button>
+<button class="scenario" onclick="seed('We need AI to improve agent productivity.')">S2 · Product requirement</button>
+<button class="scenario" onclick="seed('The system is not allowing agents to call customers after 7 PM. Please fix this.')">S3 · Compliance or bug?</button>
+<button class="scenario" onclick="seed('Stakeholder A requires CSV export, while stakeholder B says PDF only. They disagree on the same report feature.')">S4 · Conflicting inputs</button>
+<button class="scenario" onclick="seed('The proposed bug fix failed the regression tests. Revisit the assumptions and escalate safely.')">S5 · Failed resolution</button>
+<div class="side-foot">DEMO ENVIRONMENT<br><span class="green-dot"></span> Local sandbox · no production access</div></aside>
+<main><header><div><div class="eyebrow">WORKSPACE / OVERVIEW</div><h1>Good afternoon</h1><p class="sub">Turn unclear requests into engineering outcomes.</p></div>
+<div class="rolebox"><label for="role">Acting as</label><select id="role"><option>requester</option><option>product</option><option>engineering</option><option>admin</option></select></div></header>
+<section class="metrics"><div class="metric"><span>All requests</span><b id="total">0</b><small>Across the workspace</small></div><div class="metric"><span>Needs attention</span><b id="attention">0</b><small>Waiting for input or approval</small></div><div class="metric"><span>Investigating</span><b id="investigating">0</b><small>Evidence gathering</small></div><div class="metric"><span>Resolved</span><b id="resolved">0</b><small>Validated outcomes</small></div></section>
+<section class="workspace"><div class="panel composer"><div class="panel-head"><div><div class="eyebrow">NEW REQUEST</div><h2>What needs to happen?</h2></div><span class="pill">AI INTAKE</span></div>
+<textarea id="description" placeholder="Describe the issue or opportunity in your own words..."></textarea><div class="composer-foot"><span>Orbit will identify gaps and ask relevant follow-up questions.</span><button id="submit" class="primary" onclick="submitRequest()">Start investigation <span>↗</span></button></div></div>
+<div class="panel list-panel"><div class="panel-head"><div><div class="eyebrow">WORK QUEUE</div><h2>Recent requests</h2></div><button class="text-btn" onclick="loadRequests()">Refresh ↻</button></div><div id="requests" class="requests"><div class="empty">No requests yet. Start with a description or choose a demo scenario.</div></div></div></section>
+<section id="detail" class="panel detail hidden"></section>
+<footer>ORBIT AI · PRODUCT & ENGINEERING OPERATIONS <span>Human approval required for consequential actions</span></footer></main>
+<script src="/static/app.js"></script></body></html>
