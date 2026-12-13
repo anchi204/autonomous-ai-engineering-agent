@@ -39,6 +39,11 @@ async def reply(rid, message, actor):
     context = item["context"]
     old_category = item["category"]
     context["classification"] = result
+    if context.get("conflict") and context["conflict"].get("state") == "unresolved":
+        context["conflict"]["statements"].append(message)
+    elif any(w in message.lower() for w in ("conflict", "contradict", "stakeholder")):
+        context["conflict"] = {"state":"unresolved","statements":[message],"decision_owner":None,
+                               "rule":"A new statement is recorded alongside prior positions; it does not overwrite them."}
     context["answers"][str(len(conversation))] = message
     context["decisions"].append({"old":old_category,"new":result["category"],"reason":result.get("rationale")})
     status = "needs_information" if result.get("missing_questions") else "triage"
