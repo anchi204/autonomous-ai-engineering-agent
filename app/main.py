@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app import store
-from app.engine import create_request, reply, approve, update_status
+from app.engine import create_request, reply, approve, update_status, record_test_result
 from pathlib import Path
 
 @asynccontextmanager
@@ -30,6 +30,10 @@ class Approval(BaseModel):
 class Status(BaseModel):
     status:str
     note:str=""
+class TestResult(BaseModel):
+    passed:bool
+    summary:str=Field(min_length=2,max_length=1000)
+    details:str=""
 
 @app.get("/",response_class=HTMLResponse)
 def home():
@@ -88,3 +92,12 @@ def dashboard():
 def evaluate():
     from app.evaluation import CASES
     return {"cases":CASES,"note":"Run python -m app.run_eval for deterministic evaluation results."}
+
+
+@app.post("/api/requests/{rid}/test-result")
+def test_result(rid:str,body:TestResult,x_role:str=Header(default="engineering")):
+    actor=role(x_role)
+    if actor not in ("engineering","admin"): raise HTTPException(403,"Engineering or admin role required")
+    item=record_test_result(rid,actor,body.passed,body.summary,body.details)
+    if not item: raise HTTPException(404,"Request not found")
+    return item
